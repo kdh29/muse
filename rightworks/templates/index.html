@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Essay Grader Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-section.dragover {
+            background: #e9ecff;
+            border-color: #764ba2;
+        }
+
+        .file-input-wrapper {
+            margin: 20px 0;
+        }
+
+        .file-input-wrapper label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            text-align: left;
+        }
+
+        .file-input {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .feedback-section.active {
+            display: block;
+        }
+
+        .feedback-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .chat-container {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 30px;
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message.assistant {
+            background: white;
+            border: 1px solid #e0e0e0;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #ddd;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            resize: none;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            margin-left: 10px;
+            padding: 12px 24px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .error {
+            background: #fee;
+            border-left: 4px solid #f00;
+            color: #c00;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            color: #1565c0;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .new-session-btn {
+            background: #6c757d;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Essay Grader Assistant</h1>
+            <p>Get constructive feedback and improve your writing skills</p>
+        </div>
+
+        <div class="content">
+            <div id="uploadSection" class="upload-section">
+                <h2>Upload Your Essay</h2>
+                <p style="color: #666; margin: 15px 0;">Upload your essay to receive detailed, constructive feedback</p>
+
+                <div class="file-input-wrapper">
+                    <label for="essayFile">Essay (.docx or .txt) *</label>
+                    <input type="file" id="essayFile" class="file-input" accept=".docx,.txt" required>
+                </div>
+
+                <div class="file-input-wrapper">
+                    <label for="rubricFile">Rubric (optional, .docx or .txt)</label>
+                    <input type="file" id="rubricFile" class="file-input" accept=".docx,.txt">
+                </div>
+
+                <button id="uploadBtn" class="btn">Analyze Essay</button>
+                <div id="uploadLoading" class="loading" style="display: none;">Analyzing your essay...</div>
+            </div>
+
+            <div id="feedbackSection" class="feedback-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Feedback & Discussion</h2>
+                    <button id="newSessionBtn" class="btn new-session-btn">New Essay</button>
+                </div>
+
+                <div class="info">
+                    💡 <strong>Remember:</strong> This assistant guides you to improve your writing—it won't rewrite
+                    your work. Ask questions about the feedback to deepen your understanding!
+                </div>
+
+                <div class="chat-container">
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="chat-input-area">
+                        <textarea id="chatInput" class="chat-input"
+                            placeholder="Ask about the feedback or request clarification..." rows="2"></textarea>
+                        <button id="sendBtn" class="btn send-btn">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorDisplay"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadBtn = document.getElementById('uploadBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const newSessionBtn = document.getElementById('newSessionBtn');
+        const essayFile = document.getElementById('essayFile');
+        const rubricFile = document.getElementById('rubricFile');
+        const chatInput = document.getElementById('chatInput');
+        const chatMessages = document.getElementById('chatMessages');
+        const uploadSection = document.getElementById('uploadSection');
+        const feedbackSection = document.getElementById('feedbackSection');
+        const uploadLoading = document.getElementById('uploadLoading');
+        const errorDisplay = document.getElementById('errorDisplay');
+
+        // Upload essay
+        uploadBtn.addEventListener('click', async () => {
+            if (!essayFile.files[0]) {
+                showError('Please select an essay file');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('essay', essayFile.files[0]);
+
+            if (rubricFile.files[0]) {
+                formData.append('rubric', rubricFile.files[0]);
+            }
+
+            uploadBtn.disabled = true;
+            uploadLoading.style.display = 'block';
+            clearError();
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // Show feedback section
+                uploadSection.style.display = 'none';
+                feedbackSection.classList.add('active');
+
+                // Add initial feedback to chat
+                addMessage('assistant', data.feedback);
+
+            } catch (error) {
+                showError('Failed to upload essay: ' + error.message);
+            } finally {
+                uploadBtn.disabled = false;
+                uploadLoading.style.display = 'none';
+            }
+        });
+
+        // Send chat message
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+
+            if (!message) return;
+
+            // Add user message to chat
+            addMessage('user', message);
+            chatInput.value = '';
+
+            // Show loading
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.textContent = 'Thinking...';
+            loadingDiv.id = 'tempLoading';
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            sendBtn.disabled = true;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+
+                // Remove loading
+                const loading = document.getElementById('tempLoading');
+                if (loading) loading.remove();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // Add assistant response
+                addMessage('assistant', data.response);
+
+            } catch (error) {
+                const loading = document.getElementById('tempLoading');
+                if (loading) loading.remove();
+                showError('Failed to send message: ' + error.message);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // New session
+        newSessionBtn.addEventListener('click', () => {
+            if (confirm('Start a new session? This will clear the current conversation.')) {
+                chatMessages.innerHTML = '';
+                feedbackSection.classList.remove('active');
+                uploadSection.style.display = 'block';
+                essayFile.value = '';
+                rubricFile.value = '';
+                clearError();
+            }
+        });
+
+        // Helper functions
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.textContent = content;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showError(message) {
+            errorDisplay.innerHTML = `<div class="error">❌ ${message}</div>`;
+        }
+
+        function clearError() {
+            errorDisplay.innerHTML = '';
+        }
+
+        // Load existing session on page load
+        async function loadSession() {
+            try {
+                const response = await fetch('/session');
+                const data = await response.json();
+
+                if (data.session && data.history.length > 0) {
+                    uploadSection.style.display = 'none';
+                    feedbackSection.classList.add('active');
+
+                    // Load conversation history
+                    data.history.forEach(msg => {
+                        addMessage(msg.role, msg.content);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load session:', error);
+            }
+        }
+
+        // Load session on page load
+        loadSession();
+    </script>
+</body>
+
+</html>
